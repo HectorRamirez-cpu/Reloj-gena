@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Checador de choferes: prototipo</title>
+<meta name="claude:search" content="Prototipo interactivo de un reloj checador móvil para choferes. Se inicia sesión, se capturan chofer, unidad y modelo, y se registran entrada, salida y parada con biometría y ubicación simuladas. Se ve como app de celular; también se conoce como control de asistencia.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f6ee;--card:#fff;--tx:#181d17;--mu:#5b6258;--ac:#2e6b34;--onac:#fff;--in:#2e7d32;--out:#c62828;--st:#ef6c00;--dest:#1976d2;--bd:#d4dccf}
+:root[data-theme="dark"]{--bg:#10150f;--card:#1a211a;--tx:#e6ebe3;--mu:#a4ac9f;--ac:#86c98b;--onac:#10150f;--in:#5fbf67;--out:#ef7070;--st:#f0a04a;--dest:#6aa9f0;--bd:#2c352b;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10150f;--card:#1a211a;--tx:#e6ebe3;--mu:#a4ac9f;--ac:#86c98b;--onac:#10150f;--in:#5fbf67;--out:#ef7070;--st:#f0a04a;--dest:#6aa9f0;--bd:#2c352b;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.app{max-width:420px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:28px;line-height:1.1;margin:24px 0 6px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 8px}
+.mu{color:var(--mu);font-size:14px}
+label{display:block;margin-top:14px;font-weight:600;font-size:14px}
+input,textarea,select{display:block;width:100%;margin-top:6px;padding:13px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.btn{width:100%;margin-top:14px;padding:15px;border:0;border-radius:10px;background:var(--ac);color:var(--onac);font:inherit;font-weight:700;cursor:pointer}
+.in{background:var(--in)}.out{background:var(--out)}.st{background:var(--st)}.dst{background:var(--dest)}.in,.out,.st,.dst{color:var(--onac)}
+.ghost{background:transparent;color:var(--mu);border:1px solid var(--bd)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.bar .btn{width:auto;margin:0;padding:10px 14px}
+.big{padding:28px 10px;font-size:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+#clk{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:6px}
+.err{color:var(--out);font-size:14px;margin:8px 0 0;min-height:1em}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.modal .card{width:100%;max-width:420px}
+.item{padding:10px 0;border-top:1px solid var(--bd)}
+.Entrada{color:var(--in)}.Salida{color:var(--out)}.Parada{color:var(--st)}.Destino{color:var(--dest)}.Regreso{color:var(--tx)}.rv{background:var(--tx);color:var(--bg)}.btn:disabled{opacity:.4;cursor:not-allowed}
+</style></head><body><main class="app">
+<section id="s1">
+<div style="text-align:center;margin-top:16px"><svg width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Logo GENA aproximado"><rect x="4" y="4" width="64" height="52" rx="8" fill="#4a7a47"/><rect x="4" y="16" width="64" height="3" style="fill:var(--card)"/><rect x="4" y="25" width="64" height="3" style="fill:var(--card)"/><rect x="4" y="34" width="64" height="3" style="fill:var(--card)"/><rect x="22" y="12" width="28" height="30" rx="4" style="fill:var(--card)"/><rect x="26" y="16" width="20" height="22" rx="2" fill="#4a7a47"/><rect x="14" y="50" width="44" height="16" style="fill:var(--card)"/><text x="36" y="63" text-anchor="middle" font-size="13" font-weight="700" fill="#2f5a33">GENA</text></svg></div>
+<h1>Checador de choferes</h1><p class="mu">Inicia sesión para registrar tu jornada.</p>
+<label>Usuario<input id="u" autocomplete="username"></label>
+<label>Contraseña<input id="p" type="password" autocomplete="current-password"></label>
+<button class="btn" onclick="login()">Iniciar sesión</button><p id="e1" class="err"></p>
+</section>
+<section id="s2" hidden>
+<h1>Datos del chofer</h1><p class="mu">Se piden una sola vez al entrar.</p>
+<label>Nombre<input id="n"></label><label>Apellidos<input id="a"></label>
+<label>Unidad<input id="un" placeholder="Ej. Unidad 12"></label>
+<label>Modelo<input id="m" placeholder="Ej. Nissan NV350 2021"></label>
+<label>Asignación<select id="as"><option value="">Selecciona una opción</option><option>Temporal</option><option>Permanente</option><option>Préstamo</option></select></label>
+<label>Área<input id="ar" placeholder="Ej. Distribución"></label>
+<button class="btn" onclick="datos()">Continuar</button><p id="e2" class="err"></p>
+</section>
+<section id="s3" hidden>
+<div class="bar"><button class="btn ghost" onclick="perfil()">Perfil</button><button class="btn ghost" onclick="salir()">Cerrar sesión</button></div>
+<div class="card"><b id="who"></b><div class="mu" id="veh"></div><div id="clk"></div></div>
+<label>Ubicación simulada para la prueba<select id="sim"><option value="dentro">Dentro de la geocerca Base Central</option><option value="fuera">Fuera de la geocerca</option></select></label>
+<div class="row"><button id="be" class="btn big in" onclick="go('Entrada')">Entrada</button><button id="bs" class="btn big out" onclick="go('Salida')">Salida</button></div>
+<button id="bp" class="btn big st" onclick="go('Parada')">Parada</button>
+<button id="bd" class="btn big dst" onclick="go('Destino')">Destino</button>
+<button id="brv" class="btn big rv" onclick="go('Regreso')" disabled>Regreso de viaje</button><p id="hrv" class="mu" style="margin:6px 0 0">Se habilita después de registrar un destino.</p>
+<button id="bay" class="btn ghost" hidden onclick="ayuda()">Registré la entrada por error: pedir ayuda al administrador</button>
+<div id="hay" class="card" hidden style="margin-top:12px">Solicitud enviada. Esperando al administrador.<button class="btn ghost" onclick="aprueba()">Simular aprobación del administrador</button></div>
+<h2 style="margin-top:28px">Registros de hoy</h2><div id="log" class="mu">Aún no hay checadas.</div>
+</section>
+<div id="md" class="modal" hidden><div class="card" id="mc"></div></div>
+</main>
+<script>
+const $=i=>document.getElementById(i);let ch={},log=[],cur='',motivo='',rel,usr='',pwd='',rumbo='',pend=false;
+const show=id=>['s1','s2','s3'].forEach(s=>$(s).hidden=s!==id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function login(){if(!$('u').value.trim()||!$('p').value){$('e1').textContent='Escribe tu usuario y tu contraseña.';return}usr=$('u').value.trim();pwd=$('p').value;show('s2')}
+function datos(){const v=['n','a','un','m','as','ar'].map(i=>$(i).value.trim());if(v.includes('')){$('e2').textContent='Completa todos los campos y elige la asignación.';return}
+ch={n:v[0]+' '+v[1],u:v[2],m:v[3],s:v[4],ar:v[5]};$('who').textContent=ch.n;$('veh').textContent=ch.u+', '+ch.m;show('s3');botones();tick();clearInterval(rel);rel=setInterval(tick,1000)}
+function tick(){$('clk').textContent=new Date().toLocaleTimeString('es-MX')}
+function modal(h){$('mc').innerHTML=h;$('md').hidden=false}
+function cerrar(){$('md').hidden=true}
+function perfil(m){modal('<h2>Perfil del chofer</h2>'+(m?'<p class="Entrada">'+m+'</p>':'')+'<p><b>'+esc(ch.n)+'</b></p><p class="mu">Unidad: '+esc(ch.u)+'<br>Modelo: '+esc(ch.m)+'<br>Asignación: '+esc(ch.s)+'<br>Área: '+esc(ch.ar)+'<br>Usuario: '+esc(usr)+'<br>Checadas de hoy: '+log.length+'</p><button class="btn" onclick="cuenta()">Cambiar usuario o contraseña</button><button class="btn ghost" onclick="cerrar()">Cerrar</button>')}
+function cuenta(){modal('<h2>Usuario y contraseña</h2><label>Usuario<input id="nu" value="'+esc(usr)+'"></label><label>Contraseña actual<input id="pa" type="password"></label><label>Contraseña nueva (opcional)<input id="pn" type="password"></label><p id="ec" class="err"></p><button class="btn" onclick="guardar()">Guardar cambios</button><button class="btn ghost" onclick="perfil()">Cancelar</button>')}
+function guardar(){const u=$('nu').value.trim(),n=$('pn').value;
+if($('pa').value!==pwd){$('ec').textContent='La contraseña actual no coincide.';return}
+if(!u){$('ec').textContent='El usuario no puede estar vacío.';return}
+if(n&&n.length<6){$('ec').textContent='La contraseña nueva debe tener al menos 6 caracteres.';return}
+usr=u;if(n)pwd=n;perfil('Cambios guardados.')}
+function salir(){clearInterval(rel);ch={};log=[];$('log').textContent='Aún no hay checadas.';pend=false;botones();['u','p','n','a','un','m','as','ar'].forEach(i=>$(i).value='');$('e1').textContent='';$('e2').textContent='';show('s1')}
+function go(t){cur=t;motivo='';
+if(t==='Entrada'&&$('sim').value==='fuera'){modal('<h2>Fuera de la zona autorizada</h2><p class="mu">No se registró la entrada. Acércate a Base Central (a 850 m) y vuelve a intentarlo.</p><button class="btn ghost" onclick="cerrar()">Entendido</button>');return}
+rumbo='';if(t==='Regreso'){if(fase()==='base_camino'){rumbo='llegada_base';bio()}else regs();return}
+t==='Parada'||t==='Destino'?pedir():bio()}
+function fase(){let e='inicio';[...log].reverse().forEach(x=>{if(x.t==='Entrada')e='ruta';else if(x.t==='Destino')e='cliente';else if(x.t==='Salida')e='fin';else if(x.t==='Regreso')e=x.rb==='otro_cliente'?'ruta':x.rb==='punto_partida'?'base_camino':'base'});return e}
+function botones(){const P=pend?[]:{inicio:['be'],ruta:['bp','bd'],cliente:['bp','bd','brv'],base_camino:['bp','brv'],base:['bp','bs'],fin:[]}[fase()];['be','bs','bp','bd','brv'].forEach(i=>$(i).disabled=!P.includes(i));$('hrv').hidden=!$('brv').disabled;$('bay').hidden=pend||!(fase()==='ruta'&&!log.some(x=>x.t==='Destino'));$('hay').hidden=!pend}
+function regs(){modal('<h2>¿A dónde sigues?</h2><textarea id="mo" rows="2" placeholder="Nombre del cliente o lugar (opcional)"></textarea><button class="btn" data-r="otro_cliente" onclick="rr(this.dataset.r)">Voy con otro cliente</button><button class="btn" data-r="punto_partida" onclick="rr(this.dataset.r)">Regreso a mi punto de partida</button><button class="btn ghost" onclick="cerrar()">Cancelar</button>')}
+function rr(r){rumbo=r;motivo=$('mo').value.trim();bio()}
+function ayuda(){modal('<h2>Pedir ayuda al administrador</h2><p class="mu">Explica por qué se registró la entrada por error.</p><textarea id="mo" rows="3"></textarea><p id="em" class="err"></p><button class="btn" onclick="envia()">Enviar solicitud</button><button class="btn ghost" onclick="cerrar()">Cancelar</button>')}
+function envia(){if(!$('mo').value.trim()){$('em').textContent='Escribe el motivo.';return}pend=true;cerrar();botones()}
+function aprueba(){log=[];pend=false;$('log').textContent='Aún no hay checadas.';botones()}
+function pedir(){const T={Destino:['Nombre del cliente','Ej. Distribuidora López'],Regreso:['Siguiente destino (opcional)','Otro cliente o punto de partida'],Parada:['Motivo de la parada','Ej. Carga de combustible']}[cur];modal('<h2>'+T[0]+'</h2><textarea id="mo" rows="3" placeholder="'+T[1]+'"></textarea><p id="em" class="err"></p><button class="btn" onclick="mot()">Continuar</button><button class="btn ghost" onclick="cerrar()">Cancelar</button>')}
+function mot(){const v=$('mo').value.trim();if(!v&&cur!=='Regreso'){$('em').textContent=cur==='Destino'?'El nombre del cliente es obligatorio.':'El motivo es obligatorio.';return}motivo=v;bio()}
+function bio(){modal('<h2>Verificar identidad</h2><p class="mu">En el celular se pedirá Face ID o huella. Aquí se simula.</p><button class="btn" onclick="reg()">Simular verificación</button><button class="btn ghost" onclick="cerrar()">Cancelar</button>')}
+function pos(){return new Promise(r=>{const f=()=>r('19.43260, -99.13320 (simulada)');try{navigator.geolocation.getCurrentPosition(p=>r(p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)),f,{timeout:3000})}catch(e){f()}})}
+async function reg(){modal('<p>Obteniendo ubicación…</p>');const l=await pos();log.forEach(x=>{if(x.t==='Parada'&&!x.f)x.f=Date.now()});log.unshift({t:cur,h:new Date().toLocaleString('es-MX'),l,m:motivo,rb:rumbo,d:Date.now(),f:null});cerrar();draw()}
+function draw(){$('log').innerHTML=log.map((x,i)=>`<div class="item"><b class="${x.t}">${x.t==='Regreso'?'Regreso de viaje':x.t}</b> ${x.h}<div>Ubicación: ${x.l}</div>${x.m?'<div>'+(x.t==='Destino'?'Cliente':x.t==='Regreso'?'Siguiente destino':'Motivo')+': '+esc(x.m)+'</div>':''}${est(x,i)}</div>`).join('');botones()}
+function est(x,i){if(x.t!=='Parada')return '';if(!x.f)return '<div>Parada en curso. Geocerca temporal de 30 m activa.</div><button class="btn ghost" onclick="geoSalir('+i+')">Simular salida de la geocerca</button>';const s=Math.round((x.f-x.d)/1000);return '<div>Duración: '+Math.floor(s/60)+' min '+s%60+' s. Geocerca temporal eliminada.</div>'}
+function geoSalir(i){log[i].f=Date.now();draw()}
+</script></body></html>

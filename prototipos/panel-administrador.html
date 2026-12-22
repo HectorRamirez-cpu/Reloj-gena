@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Panel de checadas: administrador</title>
+<meta name="claude:search" content="Prototipo de un panel web de administrador para consultar las checadas de choferes. Muestra totales de entradas, salidas y paradas, y una tabla con fecha, chofer, unidad, ubicación y motivo, con filtros. Usa datos de ejemplo; se parece a un tablero de control de asistencia.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f6ee;--card:#fff;--tx:#181d17;--mu:#5b6258;--ac:#2e6b34;--onac:#fff;--in:#2e7d32;--out:#c62828;--st:#ef6c00;--dest:#1976d2;--bd:#d4dccf}
+:root[data-theme="dark"]{--bg:#10150f;--card:#1a211a;--tx:#e6ebe3;--mu:#a4ac9f;--ac:#86c98b;--onac:#10150f;--in:#5fbf67;--out:#ef7070;--st:#f0a04a;--dest:#6aa9f0;--bd:#2c352b;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10150f;--card:#1a211a;--tx:#e6ebe3;--mu:#a4ac9f;--ac:#86c98b;--onac:#10150f;--in:#5fbf67;--out:#ef7070;--st:#f0a04a;--dest:#6aa9f0;--bd:#2c352b;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:28px;line-height:1.1;margin:8px 0 4px;font-weight:800;letter-spacing:-.02em}
+.mu{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
+.tot b{display:block;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+.fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+label{font-weight:600;font-size:14px}
+select,input{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+select:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{text-align:left;font-size:14px;color:var(--mu);font-weight:600}
+th,td{padding:10px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+.Entrada{color:var(--in)}.Salida{color:var(--out)}.Parada{color:var(--st)}
+td b{font-weight:700}
+.map{width:100%;height:auto;display:block;border-radius:10px;background:var(--bg)}
+.pt{fill:var(--st);stroke:var(--card);stroke-width:2}
+.pn{fill:var(--card);font-weight:700;font-size:12px}
+[hidden]{display:none!important}
+.nav{display:flex;gap:8px;margin:14px 0}
+.nav button,.b{padding:10px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.nav button.on,.b.p{background:var(--ac);color:var(--card);border-color:var(--ac)}
+.gc{fill:var(--ac);fill-opacity:.2;stroke:var(--ac);stroke-width:2}
+.gc.off{fill:var(--mu);stroke:var(--mu)}
+.row2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
+.row2 span{flex:1}
+@media print{.nav,.noprint,.v1,#v2,#v4{display:none!important}body{background:#fff;color:#000}}
+</style></head><body><div class="wrap">
+<h1>Panel de checadas</h1>
+<p class="mu">Datos de ejemplo. En la app real vienen de la base de datos.</p>
+<div class="nav"><button id="b1" class="on" onclick="vista(1)">Checadas</button><button id="b2" onclick="vista(2)">Geocercas</button><button id="b3" onclick="vista(3)">Reportes</button><button id="b4" onclick="vista(4)">Rutas</button><button id="b5" onclick="vista(5)">Horarios</button><button id="b6" onclick="vista(6)">Solicitudes</button></div>
+<div class="tot v1">
+<div class="card"><span class="mu">Registros</span><b id="t0"></b></div>
+<div class="card"><span class="mu">Entradas</span><b id="t1" class="Entrada"></b></div>
+<div class="card"><span class="mu">Salidas</span><b id="t2" class="Salida"></b></div>
+<div class="card"><span class="mu">Paradas</span><b id="t3" class="Parada"></b></div>
+</div>
+<div class="fil v1">
+<label>Chofer<select id="fc"></select></label>
+<label>Unidad<select id="fu"></select></label>
+<label>Tipo<select id="ft"></select></label>
+<label>Fecha<input id="fd" type="date"></label>
+</div>
+<div class="card v1" style="margin-bottom:16px"><b>Mapa de paradas</b><p class="mu" style="margin:4px 0 10px">Esquema sin calles. En la app real, estos puntos se dibujan sobre OpenStreetMap.</p><svg id="mp" class="map" viewBox="0 0 600 280" role="img" aria-label="Mapa de paradas"></svg></div>
+<div class="card sc v1"><table>
+<thead><tr><th>Fecha y hora</th><th>Chofer</th><th>Unidad</th><th>Tipo</th><th>Ubicación</th><th>Motivo</th></tr></thead>
+<tbody id="tb"></tbody></table>
+<p id="vacio" class="mu" hidden>No hay checadas con esos filtros. Cambia o quita un filtro.</p></div>
+<section id="v2" hidden>
+<div class="card" style="margin-bottom:16px"><b>Geocercas</b><p class="mu" style="margin:4px 0 10px">Toca el mapa para crear una geocerca. La entrada solo se puede registrar dentro de ellas.</p>
+<svg id="gm" class="map" viewBox="0 0 600 280" role="img" aria-label="Mapa para crear geocercas" style="cursor:crosshair"></svg>
+<div id="gf" hidden class="fil" style="margin:12px 0 0"><label>Nombre<input id="gn"></label><label>Radio en metros<input id="gr" type="number" value="150"></label><div style="display:flex;gap:8px;align-items:end"><button class="b p" onclick="gcrear()">Crear</button><button class="b" onclick="gcancel()">Cancelar</button></div><p id="ge" style="color:var(--out);margin:0"></p></div></div>
+<div class="card" id="gl"></div>
+</section>
+<section id="v3" hidden>
+<div class="fil noprint"><label>Unidad<select id="ru"></select></label><label>Fecha<input id="rf" type="date" value="2026-12-11"></label><label>Desde<input id="ri" type="time" value="00:00"></label><label>Hasta<input id="rh" type="time" value="23:59"></label><div style="display:flex;align-items:end"><button class="b p" style="width:100%" onclick="rep()">Generar reporte</button></div></div>
+<p class="mu noprint">Para guardar el PDF, genera el reporte y usa Export, PDF del artefacto.</p>
+<div id="ro" class="card" hidden></div>
+</section>
+<section id="v4" hidden>
+<div id="al" class="card" hidden style="margin-bottom:16px;border-color:var(--out)"></div>
+<div class="card" style="margin-bottom:16px"><b>Rutas guardadas</b>
+<svg id="rmap" class="map" viewBox="0 0 600 280" role="img" aria-label="Mapa de la ruta seleccionada" style="margin-top:10px"></svg>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="b" onclick="rdesvio()">Simular desvío del vehículo</button><button class="b" onclick="rrec()">Guardar un recorrido como ruta</button></div>
+<p id="rst" class="mu" style="margin:10px 0 0"></p><div id="rc" hidden style="margin-top:8px"></div></div>
+<div class="card" id="rl"></div>
+<p class="mu">Si el vehículo se aleja más de 100 m de la ruta en 3 lecturas seguidas, aparece una alerta arriba.</p>
+</section>
+<section id="v5" hidden>
+<div class="fil noprint"><label>Chofer<select id="hc"><option>Luis Ramírez</option></select></label><label>Desde<input id="hd" type="date" value="2026-12-10"></label><label>Hasta<input id="hh" type="date" value="2026-12-11"></label><div style="display:flex;align-items:end"><button class="b p" style="width:100%" onclick="hrep()">Generar reporte</button></div></div>
+<p class="mu noprint">Para guardar el PDF, genera el reporte y usa Export, PDF del artefacto.</p>
+<div id="ho" class="card" hidden></div>
+</section>
+<section id="v6" hidden>
+<div class="card" id="sl"></div>
+<p class="mu">Si el chofer registró la entrada por error, pide ayuda desde su app y aquí aparece la solicitud. Al aprobar, se anulan la entrada y las paradas que haya hecho después.</p>
+</section>
+</div>
+<script>
+const D=[
+['2026-12-11T06:02','Luis Ramírez','Unidad 12','Entrada','19.42840, -99.12770',''],
+['2026-12-11T06:15','Ana Torres','Unidad 07','Entrada','19.43260, -99.13320',''],
+['2026-12-11T06:40','Marco Díaz','Unidad 03','Entrada','19.41700, -99.15500',''],
+['2026-12-11T09:10','Luis Ramírez','Unidad 12','Parada','19.45110, -99.14020','Carga de combustible'],
+['2026-12-11T10:25','Ana Torres','Unidad 07','Parada','19.40200, -99.17000','Falla en llanta'],
+['2026-12-11T12:30','Marco Díaz','Unidad 03','Parada','19.44020, -99.12030','Comida'],
+['2026-12-10T06:05','Luis Ramírez','Unidad 12','Entrada','19.42840, -99.12770',''],
+['2026-12-10T06:20','Ana Torres','Unidad 07','Entrada','19.43260, -99.13320',''],
+['2026-12-10T14:58','Luis Ramírez','Unidad 12','Salida','19.42900, -99.12810',''],
+['2026-12-10T15:05','Ana Torres','Unidad 07','Salida','19.43300, -99.13350',''],
+['2026-12-11T11:40','Luis Ramírez','Unidad 12','Parada','19.44020, -99.12030','Comida'],
+['2026-12-11T15:00','Luis Ramírez','Unidad 12','Salida','19.42900, -99.12810',''],
+['2026-12-11T14:50','Ana Torres','Unidad 07','Salida','19.43300, -99.13350',''],
+['2026-12-11T15:10','Marco Díaz','Unidad 03','Salida','19.43000, -99.13000','']
+].sort((a,b)=>b[0].localeCompare(a[0]));
+const $=i=>document.getElementById(i);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const opts=(id,todos,col)=>{$(id).innerHTML='<option value="">'+todos+'</option>'+[...new Set(D.map(r=>r[col]))].map(v=>'<option>'+esc(v)+'</option>').join('')};
+opts('fc','Todos los choferes',1);opts('fu','Todas las unidades',2);opts('ft','Todos los tipos',3);
+function mapa(R,id){const P=R.filter(r=>r[3]==='Parada').map(r=>({r,la:+r[4].split(',')[0],lo:+r[4].split(',')[1]})),s=$(id||'mp');
+if(!P.length){s.innerHTML='<text x="300" y="145" text-anchor="middle" fill="currentColor">No hay paradas con estos filtros.</text>';return}
+const mm=a=>[Math.min(...a),Math.max(...a)],[a0,a1]=mm(P.map(p=>p.la)),[o0,o1]=mm(P.map(p=>p.lo));
+const x=o=>o1===o0?300:60+(o-o0)/(o1-o0)*480,y=a=>a1===a0?140:240-(a-a0)/(a1-a0)*200;
+s.innerHTML='<g style="stroke:var(--bd)">'+[1,2,3].map(i=>'<line x1="'+i*150+'" y1="0" x2="'+i*150+'" y2="280"/><line x1="0" y1="'+i*70+'" x2="600" y2="'+i*70+'"/>').join('')+'</g>'+P.map((p,i)=>'<g><title>'+esc(p.r[1]+' - '+p.r[5])+'</title><circle class="pt" cx="'+x(p.lo)+'" cy="'+y(p.la)+'" r="12"/><text class="pn" x="'+x(p.lo)+'" y="'+(y(p.la)+4)+'" text-anchor="middle">'+(i+1)+'</text></g>').join('')}
+function draw(){
+const c=$('fc').value,u=$('fu').value,t=$('ft').value,d=$('fd').value;
+const R=D.filter(r=>(!c||r[1]===c)&&(!u||r[2]===u)&&(!t||r[3]===t)&&(!d||r[0].startsWith(d)));
+$('t0').textContent=R.length;
+['Entrada','Salida','Parada'].forEach((k,i)=>$('t'+(i+1)).textContent=R.filter(r=>r[3]===k).length);
+$('tb').innerHTML=R.map(r=>'<tr><td>'+new Date(r[0]).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td><b class="'+r[3]+'">'+r[3]+'</b></td><td>'+r[4]+'</td><td>'+esc(r[5]||'-')+'</td></tr>').join('');
+$('vacio').hidden=R.length>0;mapa(R)}
+['fc','fu','ft','fd'].forEach(i=>$(i).addEventListener('input',draw));
+function vista(n){document.querySelectorAll('.v1').forEach(e=>e.hidden=n!==1);$('v2').hidden=n!==2;$('v3').hidden=n!==3;$('v4').hidden=n!==4;$('v5').hidden=n!==5;$('v6').hidden=n!==6;[1,2,3,4,5,6].forEach(i=>$('b'+i).classList.toggle('on',i===n))}
+let G=[{n:'Base Central',x:300,y:140,r:150,a:1},{n:'Terminal Norte',x:180,y:60,r:200,a:1}],pend=null;
+function gdraw(){
+$('gm').innerHTML='<path d="M0 90 L600 120" style="stroke:var(--bd);stroke-width:8;fill:none"/><path d="M200 0 L260 280" style="stroke:var(--bd);stroke-width:8;fill:none"/><path d="M0 220 L600 190" style="stroke:var(--bd);stroke-width:4;fill:none"/>'+G.map(g=>'<circle class="gc'+(g.a?'':' off')+'" cx="'+g.x+'" cy="'+g.y+'" r="'+g.r/5+'"/><text x="'+g.x+'" y="'+g.y+'" text-anchor="middle" font-size="12" style="fill:currentColor">'+esc(g.n)+'</text>').join('')+(pend?'<circle cx="'+pend.x+'" cy="'+pend.y+'" r="5" style="fill:var(--st)"/>':'');
+$('gl').innerHTML=G.length?G.map((g,i)=>'<div class="row2"><input type="checkbox" '+(g.a?'checked ':'')+'onchange="gtog('+i+')" style="width:18px;height:18px;margin:0;padding:0" aria-label="Activa"><span><b>'+esc(g.n)+'</b><br><span class="mu">Radio: '+g.r+' m</span></span><button class="b" onclick="gdel('+i+')">Eliminar</button></div>').join(''):'<span class="mu">No hay geocercas. Sin ellas nadie puede registrar entrada.</span>'}
+$('gm').addEventListener('click',e=>{const b=$('gm').getBoundingClientRect();pend={x:Math.round((e.clientX-b.left)/b.width*600),y:Math.round((e.clientY-b.top)/b.height*280)};$('gf').hidden=false;$('gn').focus();gdraw()});
+function gcrear(){const n=$('gn').value.trim(),r=+$('gr').value;if(!n||!(r>=20&&r<=5000)){$('ge').textContent='Escribe un nombre y un radio entre 20 y 5000 metros.';return}G.push({n,x:pend.x,y:pend.y,r,a:1});gcancel()}
+function gcancel(){pend=null;$('gf').hidden=true;$('gn').value='';$('ge').textContent='';gdraw()}
+function gtog(i){G[i].a=G[i].a?0:1;gdraw()}
+function gdel(i){G.splice(i,1);gdraw()}
+let R=[{n:'Tlalnepantla a Tepatitlán',p:[[40,230],[150,170],[330,120],[560,40]]},{n:'Base Central a Terminal Norte',p:[[80,200],[200,150],[300,160],[420,70]]}],rs=0,dv=null,ca='';
+function rdraw(){const r=R[rs];
+$('rmap').innerHTML=r?'<polyline points="'+r.p.map(q=>q.join(',')).join(' ')+'" style="fill:none;stroke:var(--ac);stroke-width:5"/><circle class="pt" cx="'+r.p[0][0]+'" cy="'+r.p[0][1]+'" r="8"/><circle class="pt" cx="'+r.p[r.p.length-1][0]+'" cy="'+r.p[r.p.length-1][1]+'" r="8" style="fill:var(--in)"/>'+(dv?'<circle cx="'+dv[0]+'" cy="'+dv[1]+'" r="9" style="fill:var(--out)"/>':''):'';
+$('rl').innerHTML=R.length?R.map((x,i)=>'<div class="row2"><input value="'+esc(x.n)+'" onchange="R['+i+'].n=this.value" aria-label="Nombre de la ruta" style="margin:0;flex:1;min-width:160px"><button class="b'+(i===rs?' p':'')+'" onclick="rsel('+i+')">Ver</button><select id="ch'+i+'" style="width:auto;margin:0" aria-label="Chofer"><option>Luis Ramírez</option><option>Ana Torres</option><option>Marco Díaz</option></select><button class="b" onclick="rasig('+i+')">Asignar</button><button class="b" onclick="rdel('+i+')">Eliminar</button></div>').join(''):'<span class="mu">No hay rutas guardadas.</span>'}
+function rsel(i){rs=i;dv=null;rdraw()}
+function rasig(i){ca=$('ch'+i).value;$('rst').textContent='Ruta «'+R[i].n+'» asignada a '+ca+' para hoy.';rs=i;dv=null;rdraw()}
+function rdel(i){R.splice(i,1);rs=Math.min(rs,Math.max(R.length-1,0));dv=null;rdraw()}
+const RC=[['Luis Ramírez','11/12/2026','06:02','08:40','Distribuidora López'],['Ana Torres','11/12/2026','06:15','09:05','Comercial Sol'],['Marco Díaz','10/12/2026','06:40','10:20','Abarrotes Norte']];
+function rrec(){const c=$('rc');c.hidden=!c.hidden;if(c.hidden)return;
+c.innerHTML='<p class="mu" style="margin:0 0 4px">Recorridos de la entrada al destino. Elige uno, ponle nombre y guárdalo.</p>'+RC.map((x,i)=>'<div class="row2"><span><b>'+esc(x[0])+'</b><br><span class="mu">'+x[1]+', '+x[2]+' a '+x[3]+'. Destino: '+esc(x[4])+'</span></span><input id="rn'+i+'" value="Ruta de '+esc(x[0])+' '+x[1].slice(0,5)+'" aria-label="Nombre de la ruta" style="margin:0;width:200px"><button class="b p" onclick="rnew('+i+')">Guardar</button></div>').join('')}
+function rnew(i){const n=$('rn'+i).value.trim();if(!n){$('rst').textContent='Escribe un nombre para la ruta.';return}
+R.push({n,p:[[60,220],[180,200],[300,230],[450,150],[540,90]].map(q=>[q[0],q[1]-i*15])});rs=R.length-1;dv=null;$('rc').hidden=true;$('rst').textContent='Recorrido guardado como ruta «'+n+'».';rdraw()}
+function rdesvio(){const r=R[rs];if(!r||!ca){$('rst').textContent='Primero asigna la ruta a un chofer.';return}
+const k=Math.floor(r.p.length/2),a=r.p[k-1],b=r.p[k];dv=[Math.round((a[0]+b[0])/2+30),Math.round((a[1]+b[1])/2+45)];
+const h=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+const al=$('al');al.hidden=false;al.innerHTML='<b>Alerta de desvío</b><div>'+esc(ca)+' se alejó más de 100 m de la ruta «'+esc(r.n)+'» a las '+h+'.</div>';rdraw()}
+rdraw();
+const CH={'Luis Ramírez':{rfc:'XAXX010101000',emp:'1042',ar:'Distribución'}};
+const EV=[['2026-12-10T06:05','Entrada','Unidad 07','',0],['2026-12-10T07:30','Destino','Unidad 07','Abarrotes Norte',0],['2026-12-10T08:10','Regreso de viaje','Unidad 07','',0],['2026-12-10T09:00','Salida','Unidad 07','',0],['2026-12-11T06:02','Entrada','Unidad 12','',0],['2026-12-11T08:00','Parada','Unidad 12','Carga de combustible',20],['2026-12-11T09:10','Destino','Unidad 12','Distribuidora López',0],['2026-12-11T10:00','Regreso de viaje','Unidad 12','Comercial Sol',0],['2026-12-11T11:00','Parada','Unidad 12','Comida',35],['2026-12-11T12:30','Destino','Unidad 12','Comercial Sol',0],['2026-12-11T13:15','Regreso de viaje','Unidad 12','',0],['2026-12-11T14:50','Salida','Unidad 12','',0]];
+const mn=(a,b)=>Math.round((new Date(b)-new Date(a))/60000);
+const hr=m=>Math.floor(m/60)+' h '+m%60+' min';
+function hdia(ev){const V=[];let ini=null,par=0,cli=null,lleg=null,ruta=0,rf=0,pf=0;
+const cerrar=f=>{V.push({c:cli,i:ini,l:lleg,r:ruta,p:par,k:mn(lleg,f)});cli=null};
+ev.forEach(e=>{const t=e[1];
+if(t==='Entrada'){ini=e[0];par=0}
+else if(t==='Parada'){if(!cli)par+=e[4]}
+else if(t==='Destino'){ruta=mn(ini,e[0])-par;lleg=e[0];cli=e[3]}
+else if(t==='Regreso de viaje'){if(cli)cerrar(e[0]);ini=e[0];par=0}
+else if(t==='Salida'){if(cli)cerrar(e[0]);else if(ini){rf=mn(ini,e[0])-par;pf=par}}});
+return{V,rf,pf}}
+function hrep(){const c=$('hc').value,d=$('hd').value,h=$('hh').value,o=$('ho'),k=CH[c];o.hidden=false;
+const dias=[...new Set(EV.map(e=>e[0].slice(0,10)))].filter(x=>x>=d&&x<=h).sort();
+if(!dias.length){o.innerHTML='<p class="mu" style="margin:0">No hay checadas en ese rango.</p>';return}
+const T=[0,0,0,0],fx=s=>s.split('-').reverse().join('/');
+let H='<h2 style="margin:0">Reporte de horarios: '+esc(c)+'</h2><p class="mu">RFC: '+k.rfc+'. No. de empleado: '+k.emp+'. Área: '+k.ar+'. Periodo: '+fx(d)+' al '+fx(h)+'</p>';
+dias.forEach(f=>{const ev=EV.filter(e=>e[0].startsWith(f)),r=hdia(ev);
+const rt=r.V.reduce((s,v)=>s+v.r,0)+r.rf,pt=r.V.reduce((s,v)=>s+v.p,0)+r.pf,ct=r.V.reduce((s,v)=>s+v.k,0),jt=mn(ev[0][0],ev[ev.length-1][0]);
+T[0]+=jt;T[1]+=rt;T[2]+=pt;T[3]+=ct;
+H+='<h3 style="margin:16px 0 4px">'+fx(f)+'. Unidades: '+[...new Set(ev.map(e=>e[2]))].join(', ')+'</h3><div class="sc"><table><thead><tr><th>Checada</th><th>Hora</th><th>Unidad</th><th>Detalle</th></tr></thead><tbody>'+ev.map(e=>'<tr><td>'+e[1]+'</td><td>'+e[0].slice(11)+'</td><td>'+e[2]+'</td><td>'+esc(e[1]==='Parada'?e[3]+' ('+e[4]+' min)':e[1]==='Destino'?'Cliente: '+e[3]:e[1]==='Regreso de viaje'&&e[3]?'Sigue a: '+e[3]:'')+'</td></tr>').join('')+'</tbody></table></div>';
+H+='<div class="sc" style="margin-top:8px"><table><thead><tr><th>Viaje</th><th>Cliente</th><th>Salida</th><th>Llegada</th><th>En ruta</th><th>Paradas</th><th>Con el cliente</th></tr></thead><tbody>'+r.V.map((v,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(v.c)+'</td><td>'+v.i.slice(11)+'</td><td>'+v.l.slice(11)+'</td><td>'+hr(v.r)+'</td><td>'+hr(v.p)+'</td><td>'+hr(v.k)+'</td></tr>').join('')+'</tbody></table></div>';
+H+='<p class="mu" style="margin:6px 0 0">Regreso al punto de partida: en ruta '+hr(r.rf)+', paradas '+hr(r.pf)+'. Jornada '+hr(jt)+', en ruta '+hr(rt)+', paradas '+hr(pt)+', con clientes '+hr(ct)+'.</p>'});
+H+='<h3 style="margin:16px 0 4px">Total del periodo</h3><p style="margin:0">Jornada '+hr(T[0])+'. En ruta '+hr(T[1])+'. Paradas '+hr(T[2])+'. Con clientes '+hr(T[3])+'.</p>';o.innerHTML=H}
+let SL=[{c:'Luis Ramírez',u:'Unidad 12',h:'06:02',m:'Marqué la entrada por error, todavía estoy en casa.',e:'pendiente'}];
+function sdraw(){$('sl').innerHTML='<b>Solicitudes para cancelar una entrada</b>'+(SL.map((s,i)=>'<div class="row2"><span><b>'+esc(s.c)+'</b>, '+esc(s.u)+', entrada a las '+s.h+'<br><span class="mu">'+esc(s.m)+'</span></span>'+(s.e==='pendiente'?'<button class="b p" onclick="sres('+i+',1)">Aprobar</button><button class="b" onclick="sres('+i+',0)">Rechazar</button>':'<span class="mu">'+s.e+'</span>')+'</div>').join('')||'<p class="mu">No hay solicitudes.</p>')}
+function sres(i,a){SL[i].e=a?'aprobada':'rechazada';sdraw()}
+sdraw();
+gdraw();
+$('ru').innerHTML=[...new Set(D.map(r=>r[2]))].sort().map(u=>'<option>'+esc(u)+'</option>').join('');
+const hm=d=>('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+const dur=m=>m==null?'Sin dato':(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min';
+function rep(){
+const u=$('ru').value,f=$('rf').value,a=$('ri').value,b=$('rh').value,o=$('ro');o.hidden=false;
+const P=D.filter(r=>r[3]==='Parada'&&r[2]===u&&r[0].startsWith(f)&&r[0].slice(11,16)>=a&&r[0].slice(11,16)<=b).sort((x,y)=>x[0].localeCompare(y[0]));
+if(!f||!P.length){o.innerHTML='<p class="mu" style="margin:0">No hay paradas con esos filtros.</p>';return}
+const T=P.map((r,i)=>{const s=D.filter(x=>x[1]===r[1]&&x[0]>r[0]).sort((x,y)=>x[0].localeCompare(y[0]))[0];const m=s?Math.round((new Date(s[0])-new Date(r[0]))/60000):null;return '<tr><td>Parada '+(i+1)+'</td><td>'+esc(r[1])+'</td><td>'+hm(new Date(r[0]))+'</td><td>'+r[4]+'</td><td>'+dur(m)+'</td><td>'+esc(r[5])+'</td></tr>'}).join('');
+o.innerHTML='<h2 style="margin:0">Reporte de paradas: '+esc(u)+'</h2><p class="mu">Fecha: '+f.split('-').reverse().join('/')+'. Horario: '+a+' a '+b+'</p><svg id="rm" class="map" viewBox="0 0 600 280" role="img" aria-label="Mapa de paradas"></svg><div class="sc" style="margin-top:12px"><table><thead><tr><th>Parada</th><th>Chofer</th><th>Hora</th><th>Ubicación</th><th>Duración</th><th>Motivo</th></tr></thead><tbody>'+T+'</tbody></table></div>';
+mapa(P,'rm')}
+draw();
+</script></body></html>
