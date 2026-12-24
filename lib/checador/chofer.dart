@@ -247,7 +247,7 @@ class _PanelPageState extends State<PanelPage> {
         allowBackgroundLocationUpdates: true,
       );
     }
-    return const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: filtro);
+    return LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: filtro);
   }
 
   // Registro del recorrido: desde la entrada hasta el destino. El servidor compara
